@@ -4,6 +4,7 @@
 import csv
 import json
 import sys
+import math
 
 LEARNING_RATE = 0.1
 ITERATIONS = 5000
@@ -16,6 +17,8 @@ def train(km: list[float], price: list[float]) -> tuple[float, float]:
     # with a reasonalbe learning curve
     km_min, km_max = min(km), max(km)
     scale = km_max - km_min
+    if scale == 0:
+        return sum(price) / m, 0.0
     x = [(k - km_min) / scale for k in km]
     theta0, theta1 = 0.0, 0.0
     for _ in range(ITERATIONS):
@@ -36,12 +39,24 @@ def load_data(path: str) -> tuple[list[float], list[float]]:
     # newline = "" means don't translate newline, csv.reader handles it.
     with open(path, newline="") as f:
         reader = csv.reader(f)
-        next(reader)
-        for row in reader:
-            if len(row) < 2:
+        next(reader, None) # Skip header and return none instead of crashing on empty file
+        for line_no, row in enumerate(reader, start=2):
+            if not row: # blank line
                 continue
+            if len(row) != 2:
+                raise ValueError(f"Line {line_no}: expected 2 values but got only one.")
+            try:
+                k, p = float(row[0]), float(row[1])
+            except ValueError:
+                raise ValueError(f"Line {line_no}: not a number: {row}")
+            if not (math.isfinite(k) and math.isfinite(p)):
+                raise ValueError(f"line {line_no}: Invalid value (nan/inf).")
+            if k < 0 or p < 0:
+                raise ValueError(f"line {line_no}: Negative mileage or price on the data which is not realistic.")
             km.append(float(row[0]))
             price.append(float(row[1]))
+    if not km:
+        raise ValueError("The dataset contains no data rows")
     return km, price
 
 

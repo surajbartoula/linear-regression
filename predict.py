@@ -1,6 +1,7 @@
 """Predict the price of a car for a given mileage."""
 
 import json
+import math
 
 
 def estimate_price(mileage: float, theta0: float, theta1: float) -> float:
@@ -29,11 +30,20 @@ def main():
             continue
         except EOFError:
             return
+        if not math.isfinite(mileage):
+            print("Please enter a finite number.")
+            continue
         if mileage < 0:
             print("Mileage must be positive.")
             continue
         break
-    print(f"Estimated price: {estimate_price(mileage, theta0, theta1):.2f}")
+    price = estimate_price(mileage, theta0, theta1)
+    price = round(price, 2) + 0.0
+    if price >= 0:
+        print(f"Estimated price: {price:.2f}")
+    else:
+        print(f"Warning: the estimated price is negative ({price:.2f}). "
+              "The mileage is too high; a price cannot be negative.")
 
 
 if __name__ == "__main__":
